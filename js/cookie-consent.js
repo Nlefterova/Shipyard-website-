@@ -1,6 +1,6 @@
 /* Cookie consent banner — 152-ФЗ / РКН. Self-injects on first visit, remembers
    the choice in localStorage. On "accept" it fires a `cookie-consent-accepted`
-   event — that's where Yandex.Metrika / Google Analytics should be initialised. */
+   event — that's where Yandex.Metrika should be initialised. */
 (function () {
   var KEY = "kartel-cookie-consent";
 
