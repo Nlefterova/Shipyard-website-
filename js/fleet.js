@@ -4,6 +4,15 @@
 /* Bump when a card image file is replaced in place (same filename) so browsers
    re-fetch it instead of serving the cached old picture. */
 const IMG_V = 219;
+// light WebP copy of a photo (made by tools/build-images.py): "sm" = max 900 px, "md" = max 1920 px.
+// Floor plans and non-photos keep their original file.
+function wimg(f, s) {
+  if (!f) return f;
+  var q = String(f).split("?"), b = q[0];
+  if (/-plan/.test(b) || !/\.(jpe?g|png)$/i.test(b)) return "assets/img/" + f;
+  return "assets/img/" + s + "/" + b.replace(/\.(jpe?g|png)$/i, ".webp") + (q[1] ? "?" + q[1] : "");
+}
+
 
 /* Card image style: cardScale zooms, cardPos sets the anchor — as transform-origin
    when zoomed (to pan the zoom), else as object-position. The zoom is passed as the
@@ -31,7 +40,7 @@ function boatCard(b) {
   const nolinkClass = b.noLink ? " boat-card--nolink" : "";
   return `
     <${tag} id="card-${b.id}" class="boat-card${nolinkClass}"${href} data-status="${b.status}" aria-label="${b.name}">
-      <img class="boat-card__img" src="assets/img/${b.cardImg || b.img}?v=${IMG_V}"${cardImgStyle(b)} alt="${b.name}">
+      <img class="boat-card__img" src="${wimg(b.cardImg || b.img, "sm")}?v=${IMG_V}"${cardImgStyle(b)} alt="${b.name}" loading="lazy" decoding="async">
       <div class="boat-card__scrim"></div>
       <div class="boat-card__badges">${badge}${tags}</div>
       <div class="boat-card__meta">

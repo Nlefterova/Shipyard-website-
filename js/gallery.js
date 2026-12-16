@@ -150,7 +150,17 @@
   var current = [];
   var currentTheme = "all";
 
-  function src(f) { return "assets/img/" + f + "?v=" + IMG_V; }
+  // light WebP copy of a photo (made by tools/build-images.py): "sm" = max 900 px, "md" = max 1920 px.
+  // Floor plans and non-photos keep their original file.
+  function wimg(f, s) {
+    if (!f) return f;
+    var q = String(f).split("?"), b = q[0];
+    if (/-plan/.test(b) || !/\.(jpe?g|png)$/i.test(b)) return "assets/img/" + f;
+    return "assets/img/" + s + "/" + b.replace(/\.(jpe?g|png)$/i, ".webp") + (q[1] ? "?" + q[1] : "");
+  }
+
+  function src(f, size) { return wimg(f, size || "sm") + "?v=" + IMG_V; }
+  function dims(f) { var d = (typeof IMG_SIZES !== "undefined") && IMG_SIZES[f]; return d ? ' width="' + d[0] + '" height="' + d[1] + '"' : ""; }
 
   /* ---- Alt text (Yandex Images + screen readers), built from the data above:
      room + boat + year, e.g. «Салон — T-Rex 44 Fly, 2025» / «Fiesta, 2012 — экстерьер» */
@@ -209,7 +219,7 @@
     grid.innerHTML = current.map(function (f, i) {
       var alt = esc(altText(f));
       return '<button class="gal-cell" type="button" data-idx="' + i + '" aria-label="Открыть фото: ' + alt + '">' +
-        '<img src="' + src(f) + '" loading="lazy" alt="' + alt + '"></button>';
+        '<img src="' + src(f) + '"' + dims(f) + ' loading="lazy" decoding="async" alt="' + alt + '"></button>';
     }).join("");
     layoutMasonry();
   }
@@ -225,6 +235,7 @@
   }
   function layoutMasonry() {
     grid.querySelectorAll(".gal-cell img").forEach(function (img) {
+      if (img.getAttribute("height")) spanCell(img);   // size known up front
       if (img.complete && img.naturalHeight) spanCell(img);
       else img.addEventListener("load", function () { spanCell(img); }, { once: true });
     });
@@ -307,7 +318,7 @@
   function show() {
     lbFig.classList.remove("is-portrait", "is-landscape");
     lbImg.onload = applyOrient;
-    lbImg.src = src(current[idx]);
+    lbImg.src = src(current[idx], "md");
     lbImg.alt = altText(current[idx]);
     if (lbImg.complete) applyOrient();
     caption(current[idx]);

@@ -10,6 +10,14 @@
    The large hero photo (left) is set for EVERY boat from its fleet profile
    photo (boat.img in js/boats-data.js), so it always matches the fleet card. */
 (function () {
+  // light WebP copy of a photo (made by tools/build-images.py): "sm" = max 900 px, "md" = max 1920 px.
+  // Floor plans and non-photos keep their original file.
+  function wimg(f, s) {
+    if (!f) return f;
+    var q = String(f).split("?"), b = q[0];
+    if (/-plan/.test(b) || !/\.(jpe?g|png)$/i.test(b)) return "assets/img/" + f;
+    return "assets/img/" + s + "/" + b.replace(/\.(jpe?g|png)$/i, ".webp") + (q[1] ? "?" + q[1] : "");
+  }
   // boats/<id>.html pages set window.BOAT_ID; the old boat.html?id=... still works too
   const id = window.BOAT_ID || new URLSearchParams(location.search).get("id");
   const boat = (typeof BOATS !== "undefined") ? BOATS.find((b) => b.id === id) : null;
@@ -31,7 +39,7 @@
   function setPhoto(sel, file) {
     const el = document.querySelector(sel);
     if (el && file) {
-      el.style.backgroundImage = "url('assets/img/" + file + "')";
+      el.style.backgroundImage = "url('" + wimg(file, "md") + "')";
       el.style.backgroundSize = "cover";
       el.style.backgroundPosition = "center";
     }
@@ -69,7 +77,7 @@
         boat.photos.thumbs.forEach((f, i) => {
           const el = boxes[i];
           if (el && f) {
-            el.style.backgroundImage = "url('assets/img/" + f + "')";
+            el.style.backgroundImage = "url('" + wimg(f, "sm") + "')";
             el.style.backgroundSize = "cover";
             el.style.backgroundPosition = "center";
             el.classList.add("is-photo");
@@ -91,7 +99,7 @@
         boat.photos.gallery.forEach((f, i) => {
           const el = gboxes[i];
           if (el && f) {
-            el.style.backgroundImage = "url('assets/img/" + f + "')";
+            el.style.backgroundImage = "url('" + wimg(f, "sm") + "')";
             el.style.backgroundSize = "cover";
             el.style.backgroundPosition = "center";
             el.classList.add("is-photo");
@@ -170,7 +178,7 @@
       idx = (i + files.length) % files.length;
       figEl.classList.remove("is-portrait", "is-landscape");
       imgEl.onload = applyOrient;
-      imgEl.src = "assets/img/" + files[idx];
+      imgEl.src = wimg(files[idx], "md");
       if (imgEl.complete) applyOrient();
       countEl.textContent = (idx + 1) + " из " + files.length;
       roomEl.textContent = captions[idx] || "";
@@ -219,7 +227,7 @@
       const cell = document.createElement("button");
       cell.type = "button";
       cell.className = "gmodal__cell";
-      cell.style.backgroundImage = "url('assets/img/" + f + "')";
+      cell.style.backgroundImage = "url('" + wimg(f, "sm") + "')";
       grid.appendChild(cell);
       return cell;
     });
@@ -320,7 +328,7 @@
           (cfg.title ? '<span class="spot__title">' + cfg.title + "</span>" : "") +
         "</header>" : "") +
         '<div class="spot__stage">' +
-          '<img class="spot__img" src="assets/img/' + cfg.photo + '" alt="">' +
+          '<img class="spot__img" src="' + wimg(cfg.photo, "md") + '" alt="">' +
           markers.map(markerHTML).join("") +
         "</div>" +
         (cfg.hint ? '<p class="spot__hint">' + cfg.hint + "</p>" : "") +
