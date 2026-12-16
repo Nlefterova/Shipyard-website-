@@ -27,7 +27,7 @@ function boatCard(b) {
   // some boats (e.g. planning placeholders) have no detail page yet — render
   // them as a plain, non-clickable card instead of a link.
   const tag = b.noLink ? "div" : "a";
-  const href = b.noLink ? "" : ` href="boat.html?id=${b.id}"`;
+  const href = b.noLink ? "" : ` href="boats/${b.id}.html"`;
   const nolinkClass = b.noLink ? " boat-card--nolink" : "";
   return `
     <${tag} id="card-${b.id}" class="boat-card${nolinkClass}"${href} data-status="${b.status}" aria-label="${b.name}">

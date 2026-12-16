@@ -10,7 +10,8 @@
    The large hero photo (left) is set for EVERY boat from its fleet profile
    photo (boat.img in js/boats-data.js), so it always matches the fleet card. */
 (function () {
-  const id = new URLSearchParams(location.search).get("id");
+  // boats/<id>.html pages set window.BOAT_ID; the old boat.html?id=... still works too
+  const id = window.BOAT_ID || new URLSearchParams(location.search).get("id");
   const boat = (typeof BOATS !== "undefined") ? BOATS.find((b) => b.id === id) : null;
   // per-boat hook so a single boat can be styled without touching the others
   if (boat && boat.id) document.body.setAttribute("data-boat", boat.id);
@@ -500,8 +501,9 @@
 
   function fillContent(boat) {
     const c = boat.content;
-    document.title = boat.name + " — Корабельная Артель";
-    var md = document.querySelector('meta[name="description"]');
+    // boats/<id>.html pages already carry their SEO title + description — don't overwrite them
+    if (!window.BOAT_ID) document.title = boat.name + " — Корабельная Артель";
+    var md = window.BOAT_ID ? null : document.querySelector('meta[name="description"]');
     if (md) md.setAttribute("content", boat.name + (c.desc ? " — " + c.desc : "") + ". Судостроительная верфь «Корабельная Артель», Саратов.");
     // HERO
     setText(".wf-hero__info .wf-field .wf-label", c.eyebrow);
@@ -604,7 +606,7 @@
       "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod " +
       "tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim " +
       "veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea.";
-    document.title = "Судно — Корабельная Артель";
+    if (!window.BOAT_ID) document.title = "Судно — Корабельная Артель";
     document.querySelectorAll(".wf-name").forEach((el) => (el.textContent = "Название судна"));
     const series = document.querySelector(".wf-hero__info .wf-field .wf-label");
     if (series) series.textContent = "Тип судна";

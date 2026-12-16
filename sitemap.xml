@@ -8,4 +8,34 @@
   <url><loc>https://k-artel.pro/privacy.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://k-artel.pro/terms.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
   <url><loc>https://k-artel.pro/cookies.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <!-- boats:start -->
+  <url><loc>https://k-artel.pro/boats/trex-44fly.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/trex-44cr.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/trex-40.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/trex-37.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/exp-65lux.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/sibirsky.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/aleksandriya.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/mius.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/natali-srt.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/kasatka.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/fiesta.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/rusich.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/volnyi.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/yeti.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/yul.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/piligrim.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/laita.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/dundukovsky-1.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/mara.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/proekt-1.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/frank.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/sapfir.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/bandido.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/gulyanka-1.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/l-1050.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/gulyanka-3.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/gulyanka-2.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://k-artel.pro/boats/gulyanka-2005.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <!-- boats:end -->
 </urlset>
