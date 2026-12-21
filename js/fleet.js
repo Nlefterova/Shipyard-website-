@@ -40,7 +40,7 @@ function boatCard(b) {
   const nolinkClass = b.noLink ? " boat-card--nolink" : "";
   return `
     <${tag} id="card-${b.id}" class="boat-card${nolinkClass}"${href} data-status="${b.status}" aria-label="${b.name}">
-      <img class="boat-card__img" src="${wimg(b.cardImg || b.img, "sm")}?v=${IMG_V}"${cardImgStyle(b)} alt="${b.name}" loading="lazy" decoding="async">
+      <img class="boat-card__img" src="${wimg(b.cardImg || b.img, "sm")}?v=${IMG_V}"${cardSrcsetAttr(b.cardImg || b.img)}${cardImgStyle(b)} alt="${b.name}" loading="lazy" decoding="async">
       <div class="boat-card__scrim"></div>
       <div class="boat-card__badges">${badge}${tags}</div>
       <div class="boat-card__meta">
@@ -51,6 +51,57 @@ function boatCard(b) {
     </${tag}>`;
 }
 
+// Intro line under the heading: keep "34 года, 30 судов" true by themselves.
+// The HTML holds the current numbers (that's what Yandex reads); this updates them
+// every new year and whenever a boat is added to boats-data.js.
+(function fleetIntroNumbers() {
+  function plural(n, one, few, many) {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return one;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+    return many;
+  }
+  const y = document.querySelector("[data-fleet-years]");
+  const c = document.querySelector("[data-fleet-count]");
+  const years = new Date().getFullYear() - 1992;
+  if (y) y.textContent = years + " " + plural(years, "год", "года", "лет");
+  if (c && typeof BOATS !== "undefined") c.textContent = BOATS.length + " " + plural(BOATS.length, "судно", "судна", "судов");
+})();
+
+/* Sharp cards: each card offers its light copy (sm, max 900 px) AND its big copy
+   (md, max 1920 px). After the cards are laid out we tell the browser how wide each
+   photo is really drawn (card width × its zoom), and it loads the big copy only when
+   the light one would be stretched — e.g. the big Проект №1 card, zoomed 145 %.
+   Uses js/img-sizes.js for the true pixel widths. */
+function cardSrcset(f) {
+  if (typeof IMG_SIZES === "undefined") return "";
+  const q = String(f).split("?"), base = q[0], d = IMG_SIZES[base];
+  if (!d || !/\.(jpe?g|png)$/i.test(base)) return "";
+  const long = Math.max(d[0], d[1]);
+  const w = (max) => Math.round(d[0] * Math.min(1, max / long));
+  const v = "?v=" + IMG_V;
+  if (long <= 900) return "";
+  return wimg(base, "sm") + v + " " + w(900) + "w, " + wimg(base, "md") + v + " " + w(1920) + "w";
+}
+function cardSrcsetAttr(f) {
+  const set = cardSrcset(f);
+  if (!set) return "";
+  const d = IMG_SIZES[String(f).split("?")[0]];
+  return ` srcset="${set}" sizes="300px" data-ar="${(d[0] / d[1]).toFixed(4)}"`;
+}
+function sizeCards() {
+  document.querySelectorAll(".boat-card__img[srcset]").forEach((img) => {
+    const r = img.getBoundingClientRect();
+    if (!r.width) return;
+    const scale = parseFloat(getComputedStyle(img).getPropertyValue("--card-scale")) || 1;
+    // object-fit: cover can draw the photo wider than its card
+    const ar = img.dataset.ar ? parseFloat(img.dataset.ar) : 0;
+    const drawn = Math.max(r.width, ar ? r.height * ar : 0) * scale;
+    img.sizes = Math.ceil(drawn) + "px";
+  });
+}
+window.addEventListener("resize", () => { clearTimeout(sizeCards.t); sizeCards.t = setTimeout(sizeCards, 200); });
+
 function render() {
   const root = document.getElementById("fleetSections");
   if (!root) return;
@@ -59,7 +110,7 @@ function render() {
     if (!cards) return "";
     return `
       <section class="fleet-fam" id="${f.id}" data-family="${f.key}">
-        <h2 class="fleet-fam__title">${f.name}</h2>
+        <h2 class="fleet-fam__title">${f.name}${f.tag ? ` <span class="fleet-fam__tag">${f.tag}</span>` : ""}</h2>
         <div class="fleet-grid">${cards}</div>
       </section>`;
   }).join("");
@@ -88,6 +139,7 @@ function applyFilter(filter) {
   });
   const c = document.getElementById("fleetCount");
   if (c) c.textContent = total + " " + boatWord(total);
+  sizeCards(); // card widths can change when the filter hides cards
 }
 
 function initFilters() {
@@ -102,6 +154,7 @@ function initFilters() {
 }
 
 render();
+sizeCards();
 initFilters();
 applyFilter("all");
 
