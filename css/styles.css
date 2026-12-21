@@ -899,6 +899,13 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .wf__back:hover{color:var(--brass)}
 
 .wf-box{background:#d9d9d9;border-radius:2px}
+/* boat-page photos: real <img> (alt text for Yandex Images + screen readers) laid exactly where the
+   old CSS background was. isolation keeps the photo above the grey box but under any label inside it. */
+.has-photo{isolation:isolate}
+.wf-photo{position:absolute;top:0;left:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center;
+  z-index:-1;border-radius:inherit;pointer-events:none}
+.wf-plans__img>.wf-photo{object-fit:contain;top:.75rem;left:clamp(1.5rem,4vw,3rem);
+  width:calc(100% - 2 * clamp(1.5rem,4vw,3rem));height:calc(100% - 1.5rem);border-radius:0}
 .wf-line{height:1px;background:#000;opacity:.75;border-radius:2px;width:100%}
 .wf-line--short{width:46%}
 .wf-label{display:inline-block;font-family:var(--sans);font-size:1.05rem;color:#000}

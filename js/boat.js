@@ -35,14 +35,40 @@
     document.body.style.overflow = locked;
   }
 
-  // fill a boxed photo slot from a filename
-  function setPhoto(sel, file) {
-    const el = document.querySelector(sel);
-    if (el && file) {
-      el.style.backgroundImage = "url('" + wimg(file, "md") + "')";
-      el.style.backgroundSize = "cover";
-      el.style.backgroundPosition = "center";
+  // Photos are real <img> elements with alt text (for Yandex Images + screen readers),
+  // laid over the box exactly where the old CSS background was (see .wf-photo in styles.css).
+  // Alt texts are baked into boats/<id>.html by tools/build-boat-pages.js (window.BOAT_ALTS).
+  const ALTS = window.BOAT_ALTS || {};
+  function altOf(file) {
+    return ALTS[file] || (boat ? String(boat.name).replace(/<[^>]*>/g, "") : "");
+  }
+  function putImg(el, file, size, opts) {
+    if (!el || !file) return null;
+    opts = opts || {};
+    let img = el.querySelector(":scope > img.wf-photo");
+    if (!img) {
+      img = document.createElement("img");
+      img.className = "wf-photo";
+      img.decoding = "async";
+      el.insertBefore(img, el.firstChild);
     }
+    if (opts.eager) { img.loading = "eager"; img.setAttribute("fetchpriority", "high"); }
+    else img.loading = "lazy";
+    img.alt = altOf(file);
+    img.src = size ? wimg(file, size) : "assets/img/" + file;
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    el.classList.add("has-photo");
+    return img;
+  }
+  // per-boat crop position (was background-position, now object-position on the photo)
+  function setPos(sel, pos) {
+    const img = document.querySelector(sel + " img.wf-photo");
+    if (img && pos) img.style.objectPosition = pos;
+  }
+
+  // fill a boxed photo slot from a filename
+  function setPhoto(sel, file, eager) {
+    putImg(document.querySelector(sel), file, "md", { eager: eager });
   }
 
   // Large hero photo (left) = the boat's fleet profile photo — applies to every boat.
@@ -50,26 +76,17 @@
     // "Назад" arrow → back to this boat's card on the fleet page (not the top)
     const back = document.querySelector(".wf-hero__fleet");
     if (back) back.href = "fleet.html#card-" + boat.id;
-    setPhoto(".wf-hero__img", boat.img);
+    setPhoto(".wf-hero__img", boat.img, true);
     // optional per-boat crop position for the main hero photo
-    if (boat.heroPos) {
-      const h = document.querySelector(".wf-hero__img");
-      if (h) h.style.backgroundPosition = boat.heroPos;
-    }
+    setPos(".wf-hero__img", boat.heroPos);
     // extra per-boat photos (secondary hero image, thumbnail squares, etc.)
     if (boat.photos) {
-      setPhoto(".wf-hero__img2", boat.photos.hero2);
+      setPhoto(".wf-hero__img2", boat.photos.hero2, true);
       // optional per-boat crop position for the second hero photo
-      if (boat.photos.hero2Pos) {
-        const el2 = document.querySelector(".wf-hero__img2");
-        if (el2) el2.style.backgroundPosition = boat.photos.hero2Pos;
-      }
+      setPos(".wf-hero__img2", boat.photos.hero2Pos);
       setPhoto(".wf-overview__img", boat.photos.overview);
       // optional per-boat crop position for the overview photo
-      if (boat.photos.overviewPos) {
-        const ov = document.querySelector(".wf-overview__img");
-        if (ov) ov.style.backgroundPosition = boat.photos.overviewPos;
-      }
+      setPos(".wf-overview__img", boat.photos.overviewPos);
       setPhoto(".wf-story__img", boat.photos.construction);
       if (Array.isArray(boat.photos.thumbs)) {
         const strip = document.querySelector(".wf-thumbs");
@@ -77,9 +94,7 @@
         boat.photos.thumbs.forEach((f, i) => {
           const el = boxes[i];
           if (el && f) {
-            el.style.backgroundImage = "url('" + wimg(f, "sm") + "')";
-            el.style.backgroundSize = "cover";
-            el.style.backgroundPosition = "center";
+            putImg(el, f, "sm");
             el.classList.add("is-photo");
           }
         });
@@ -99,9 +114,7 @@
         boat.photos.gallery.forEach((f, i) => {
           const el = gboxes[i];
           if (el && f) {
-            el.style.backgroundImage = "url('" + wimg(f, "sm") + "')";
-            el.style.backgroundSize = "cover";
-            el.style.backgroundPosition = "center";
+            putImg(el, f, "sm");
             el.classList.add("is-photo");
           }
         });
@@ -179,6 +192,7 @@
       figEl.classList.remove("is-portrait", "is-landscape");
       imgEl.onload = applyOrient;
       imgEl.src = wimg(files[idx], "md");
+      imgEl.alt = altOf(files[idx]);
       if (imgEl.complete) applyOrient();
       countEl.textContent = (idx + 1) + " из " + files.length;
       roomEl.textContent = captions[idx] || "";
@@ -227,8 +241,9 @@
       const cell = document.createElement("button");
       cell.type = "button";
       cell.className = "gmodal__cell";
-      cell.style.backgroundImage = "url('" + wimg(f, "sm") + "')";
       grid.appendChild(cell);
+      putImg(cell, f, "sm");
+      cell.setAttribute("aria-label", "Открыть фото: " + altOf(f));
       return cell;
     });
 
@@ -598,12 +613,7 @@
         ).join("");
         const plans = (boat.photos && boat.photos.plans) || [];
         wrap.querySelectorAll(".wf-plans__img").forEach((el, i) => {
-          if (plans[i]) {
-            el.style.backgroundImage = "url('assets/img/" + plans[i] + "')";
-            el.style.backgroundSize = "contain";
-            el.style.backgroundRepeat = "no-repeat";
-            el.style.backgroundPosition = "center";
-          }
+          if (plans[i]) putImg(el, plans[i], null);
         });
       }
     }

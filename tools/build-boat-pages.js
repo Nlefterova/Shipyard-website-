@@ -72,6 +72,42 @@ const SOLD_TYPE = {
   "gulyanka-2": "моторная лодка", "gulyanka-2005": "моторная лодка",
 };
 
+// --- photo alt texts (same wording as the gallery page) ---------------------
+// Room tags + the interior list live in js/gallery.js; read them from there so
+// there is only one source. Alt = what the photo shows + boat + year.
+const gallerySrc = read("js/gallery.js");
+const evalLit = (re, name) => {
+  const m = gallerySrc.match(re);
+  if (!m) throw new Error("Could not find " + name + " in js/gallery.js");
+  return vm.runInNewContext("(" + m[1] + ")");
+};
+const ROOMS = evalLit(/var ROOMS = (\{[\s\S]*?\});/, "ROOMS");
+const INTERIOR = evalLit(/interior: (\[[\s\S]*?\])/, "GALLERY.interior");
+const ROOM_RU = { salon: "Салон", kitchen: "Камбуз", bedroom: "Каюта", captain: "Пост управления",
+                  sauna: "Сауна", outdoor: "Открытая палуба", bathroom: "Санузел" };
+
+function boatAlts(b) {
+  const p = b.photos || {};
+  const c = b.content || {};
+  const who = plain(b.name) + (b.year ? ", " + b.year : "");
+  const alts = {};
+  const put = (f, a) => { if (f && !alts[f]) alts[f] = a; };
+  // thumbnail captions are what visitors see in the lightbox, so they win
+  (p.thumbs || []).forEach((f, i) => { if (p.captions && p.captions[i]) put(f, plain(p.captions[i]) + " — " + who); });
+  (p.plans || []).forEach((f, i) => {
+    const deck = c.decks && c.decks[i] && plain(c.decks[i].name);
+    put(f, "План" + (deck ? ": " + deck : " палубы") + " — " + plain(b.name));
+  });
+  [b.img, p.hero2, p.overview, p.construction].concat(p.thumbs || [], p.gallery || []).forEach((f) => {
+    if (!f) return;
+    const k = noQuery(f);
+    if (ROOMS[k] && ROOM_RU[ROOMS[k]]) put(f, ROOM_RU[ROOMS[k]] + " — " + who);
+    else if (INTERIOR.indexOf(k) > -1) put(f, "Интерьер — " + who);
+    else put(f, who + " — экстерьер");
+  });
+  return alts;
+}
+
 for (const b of boats) {
   const c = b.content || {};
   const url = `${SITE}/boats/${b.id}.html`;
@@ -116,7 +152,7 @@ for (const b of boats) {
     // placeholder "#" buttons would point at the home page because of <base>; keep them on this page
     .replace(/href="#"/g, `href="boats/${b.id}.html#"`)
     // tell js/boat.js which boat this is (it used to read ?id= from the address)
-    .replace(/(<script src="js\/boats-data\.js)/, `<script>window.BOAT_ID = "${b.id}";</script>\n  $1`)
+    .replace(/(<script src="js\/boats-data\.js)/, `<script>window.BOAT_ID = "${b.id}";\n  window.BOAT_ALTS = ${JSON.stringify(boatAlts(b)).replace(/</g, "\\u003c")};</script>\n  $1`)
     // visible hero text, so the right boat shows even before JavaScript runs
     .replace(/(<(?:h1|span) class="wf-name">)[^<]*(<\/(?:h1|span)>)/g, `$1${text(b.name)}$2`);
   html = html.replace(/(<p class="wf-desc">)[^<]*(<\/p>)/, `$1${c.desc ? text(c.desc) : ""}$2`);
