@@ -480,6 +480,21 @@
   fillWireframe();
   if (boat && boat.content) fillContent(boat);
 
+  // Keep every number attached to its unit ("250 л", "3 мм", "20 км/ч", "13 метров"…):
+  // the space between them becomes non-breaking, so justified text can never split
+  // a number from its unit across two lines, on any boat or screen width.
+  (function glueUnits() {
+    const re = /(\d[\d.,]*) (?=(?:л\.с\.|л|кВт|Вт|мм|см|м|км\/ч|км|узл\w*|фут\w*|метр\w*|тонн\w*|т|миль|литр\w*|человек|чел\.|кг|мест\w*|кают\w*|спальн\w*|л\/ч|об\/мин|°)(?=[\s.,;:)!?»]|$))/g;
+    document.querySelectorAll(".wf-overview .wf-body, .wf-story .wf-body").forEach((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        if (re.test(n.data)) { re.lastIndex = 0; n.data = n.data.replace(re, "$1\u00a0"); }
+        re.lastIndex = 0;
+      }
+    });
+  })();
+
   // noSpecs: the plans were (re)built by fillContent above, so lay them out
   // in a full-width row here. The deck label stays inside its drawing (bottom),
   // same as every other boat.

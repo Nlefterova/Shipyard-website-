@@ -992,6 +992,9 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .wf-overview__text{grid-area:text;display:flex;flex-direction:column;justify-content:flex-start}
 .wf-body{font-family:var(--sans);color:var(--charcoal);font-size:1rem;line-height:1.6;max-width:52ch}
 .wf-body + .wf-body{margin-top:1rem}
+/* boat pages: Overview + story paragraphs justified (flush both edges), last line stays left;
+   automatic hyphens keep the word gaps even */
+.wf-overview .wf-body,.wf-story .wf-body{max-width:60ch;text-align:justify;text-align-last:left;hyphens:auto;-webkit-hyphens:auto}
 .wf-lead{margin-top:.9rem;max-width:34ch;font-family:var(--serif);font-weight:400;
   font-size:clamp(1rem,1.5vw,1.3rem);line-height:1.4;color:var(--near-black)}
 .wf-btns{display:flex;flex-wrap:wrap;gap:.85rem;margin-top:1.75rem}
