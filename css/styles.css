@@ -844,6 +844,7 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .fleet-fam__title{display:flex;align-items:center;flex-wrap:wrap;column-gap:clamp(1rem,2vw,1.5rem);row-gap:.25rem}
 .fleet-fam__tag{position:relative;top:2px;left:-5px;font-family:var(--sans);font-weight:400;font-size:clamp(1rem,1.3vw,1.15rem);line-height:1.3;color:var(--text-2)}
 .fleet-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(1.1rem,2vw,1.75rem)}
+@media (min-width:821px){.wf-similar__grid{grid-template-columns:repeat(5,1fr)}}
 
 /* boat card */
 .boat-card{position:relative;display:block;border-radius:5px;overflow:hidden;
@@ -940,6 +941,11 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   font-family:var(--sans);font-size:.68rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
   color:currentColor;white-space:nowrap;line-height:1}
 .wf-hero__fleet:hover{color:var(--brass);opacity:1}
+.wf-similar .wf-sechead{position:relative}
+.wf-similar__foot{position:absolute;right:0;top:1.1rem;width:50%;height:2px}
+.wf-similar__back{position:absolute;top:0;right:0;display:block;height:2px;width:9%;background:currentColor;color:#000;opacity:.75;border-radius:2px;transition:color .2s ease,opacity .2s ease}
+.wf-similar__back::after{content:"";position:absolute;right:0;top:50%;width:9px;height:9px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:translate(1px,-50%) rotate(45deg)}
+.wf-similar__back:hover{color:var(--brass);opacity:1}
 .wf-field .wf-line{margin-top:.5rem}
 .wf-lines{display:flex;flex-direction:column;gap:.7rem}
 .wf-hero__img2{width:100%;flex:1 1 auto;min-height:110px}

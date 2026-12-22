@@ -21,6 +21,18 @@ const FAMILIES = [
   { key: "gulyanki",   name: "Гулянки",    id: "fam-gulyanki",   tag: "классические волжские лодки" },
 ];
 
+/* «Похожие суда» (similar boats) at the bottom of each boat page — chosen by Natalia, 22 Dec 2026.
+   Boats in the same line (T-Rex, Expedition, Траулеры, Гулянки) are all linked to each other
+   automatically. Корабли are not one line, so they are linked in these hand-picked groups
+   (Мара 2 is a copy of Лайта; Мара is a copy of Проект №1). Read by tools/build-boat-pages.js. */
+const SIMILAR_LINES = ["trex", "expedition", "traulery", "gulyanki"];
+const SIMILAR_GROUPS = [
+  ["aleksandriya", "natali-srt", "kasatka", "piligrim", "fiesta"],
+  ["mius", "volnyi", "yeti"],
+  ["rusich", "yul", "laita", "dundukovsky-1"],
+  ["mara", "proekt-1"],
+];
+
 const STATUS_LABEL = { planning: "В проекте", build: "В постройке", available: "Готов к продаже", sold: "Продана" };
 
 const BOATS = [
