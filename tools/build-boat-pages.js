@@ -149,6 +149,22 @@ function boatAlts(b) {
   return alts;
 }
 
+function overviewOpening(b, name) {
+  const o = (b.content || {}).overviewBody;
+  let t = o ? plain(Array.isArray(o) ? o[0] : o).replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim() : "";
+  if (!t) return "";
+  t = t.replace(/^(\S.*?) это /, (m, n) => (n.length < 40 && !/[—–-]$/.test(n) ? n + " — это " : m)); // «X это Y» → «X — это Y»
+  const first = name.split(" ")[0];
+  if (t.startsWith(first + " —") && !t.startsWith(name)) t = name + t.slice(first.length); // «Гулянка — …» → «Гулянка №5 — …»
+  else if (!t.includes(name.replace(/^«|»$/g, "")) && !/^«/.test(t)) t = name + " — " + t[0].toLowerCase() + t.slice(1);
+  const sents = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+  let d = "";
+  for (const s of sents) { if ((d + s).trim().length > 160 && d) break; d += s; }
+  d = d.trim();
+  if (d.length > 200) { const cut = d.slice(0, 180); d = cut.slice(0, Math.max(cut.lastIndexOf(","), cut.lastIndexOf(":"))) + "."; }
+  return d;
+}
+
 for (const b of boats) {
   const c = b.content || {};
   const url = `${SITE}/boats/${b.id}.html`;
@@ -162,12 +178,19 @@ for (const b of boats) {
     desc = `${name}${short ? " — " + short : ""}. В продаже от производителя: верфь «Корабельная Артель», Саратов.`;
   } else if (SOLD_TYPE[b.id]) {
     title = `${name} — ${SOLD_TYPE[b.id]} верфи «Корабельная Артель»`;
-    desc = `${name}${b.year ? " (" + b.year + ")" : ""}${short ? " — " + short : ""}. Построено на верфи «Корабельная Артель» в Саратове.`;
+    desc = `${name}${b.year ? " (" + b.year + ")" : ""}${short ? " — " + short : ""}. Верфь «Корабельная Артель», Саратов.`;
   } else {
     // a new boat not in the lists above yet: safe default, add it to a list
     console.warn("No SEO type for " + b.id + " (add it to FOR_SALE_TYPE or SOLD_TYPE)");
     title = `${name} — ${BRAND}`;
     desc = `${name}${short ? " — " + short : ""}. Судостроительная верфь «Корабельная Артель», Саратов.`;
+  }
+  // Meta description = the opening of the boat's approved Overview text (unique per boat).
+  // Short openings get the brand tail; boats with no Overview keep the line above.
+  const opening = overviewOpening(b, name);
+  if (opening) {
+    const tail = FOR_SALE_TYPE[b.id] ? " В продаже от производителя: верфь «Корабельная Артель», Саратов." : " Верфь «Корабельная Артель», Саратов.";
+    desc = opening.length < 120 && (opening + tail).length <= 200 ? opening + tail : opening;
   }
   const img = `${SITE}/assets/img/${noQuery(b.img)}`;
 
