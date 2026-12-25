@@ -4,14 +4,16 @@
    js/boats-data.js. Search engines and link previews (Telegram, VK) don't
    reliably run that JavaScript, so every boat looked like "Судно".
    This script bakes each boat's title, description, canonical and share
-   preview into its own page. The page body still runs js/boat.js exactly
-   like before, so the boat looks and behaves the same.
+   preview into its own page, plus the boat's own texts, specs, deck lists and
+   photos (AI bots don't run JavaScript: without this they'd read the
+   T-Rex 44 CR sample text on every boat). The page still runs js/boat.js
+   exactly like before, so the boat looks and behaves the same.
 
    RUN (from the repo folder), every time boats-data.js or boat.html changes:
        node tools/build-boat-pages.js
 
-   It rewrites: boats/*.html, the boat list in sitemap.xml, and the
-   redirect list inside boat.html. Never edit boats/*.html by hand. */
+   It rewrites: boats/*.html, the fleet cards inside fleet.html, the photo grid inside gallery.html, the boat list
+   and dates in sitemap.xml, llms.txt, and the redirect list inside boat.html. Never edit boats/*.html by hand. */
 
 const fs = require("fs");
 const path = require("path");
@@ -113,41 +115,24 @@ const SOLD_TYPE = {
   "gulyanka-2": "моторная лодка", "gulyanka-2005": "моторная лодка",
 };
 
-// --- photo alt texts (same wording as the gallery page) ---------------------
-// Room tags + the interior list live in js/gallery.js; read them from there so
-// there is only one source. Alt = what the photo shows + boat + year.
-const gallerySrc = read("js/gallery.js");
-const evalLit = (re, name) => {
-  const m = gallerySrc.match(re);
-  if (!m) throw new Error("Could not find " + name + " in js/gallery.js");
-  return vm.runInNewContext("(" + m[1] + ")");
-};
-const ROOMS = evalLit(/var ROOMS = (\{[\s\S]*?\});/, "ROOMS");
-const INTERIOR = evalLit(/interior: (\[[\s\S]*?\])/, "GALLERY.interior");
-const ROOM_RU = { salon: "Салон", kitchen: "Камбуз", bedroom: "Каюта", captain: "Пост управления",
-                  sauna: "Сауна", outdoor: "Открытая палуба", bathroom: "Санузел" };
+// --- photo alt texts -------------------------------------------------------
+// One text per photo, shared with the Gallery: js/photo-alts.js.
+vm.runInContext(read("js/photo-alts.js") + ";globalThis.__ALTS = PHOTO_ALTS;", ctx);
+const altKey = (f) => noQuery(f).replace(/\.\w+$/, "");
 
 function boatAlts(b) {
   const p = b.photos || {};
-  const c = b.content || {};
-  const who = plain(b.name) + (b.year ? ", " + b.year : "");
+  const pop = (b.content || {}).storyPop;
   const alts = {};
-  const put = (f, a) => { if (f && !alts[f]) alts[f] = a; };
-  // thumbnail captions are what visitors see in the lightbox, so they win
-  (p.thumbs || []).forEach((f, i) => { if (p.captions && p.captions[i]) put(f, plain(p.captions[i]) + " — " + who); });
-  (p.plans || []).forEach((f, i) => {
-    const deck = c.decks && c.decks[i] && plain(c.decks[i].name);
-    put(f, "План" + (deck ? ": " + deck : " палубы") + " — " + plain(b.name));
-  });
-  [b.img, p.hero2, p.overview, p.construction].concat(p.thumbs || [], p.gallery || []).forEach((f) => {
-    if (!f) return;
-    const k = noQuery(f);
-    if (ROOMS[k] && ROOM_RU[ROOMS[k]]) put(f, ROOM_RU[ROOMS[k]] + " — " + who);
-    else if (INTERIOR.indexOf(k) > -1) put(f, "Интерьер — " + who);
-    else put(f, who + " — экстерьер");
+  [b.img, p.hero2, p.overview, p.construction].concat(p.thumbs || [], p.gallery || [], p.plans || [], pop ? pop.photo : []).forEach((f) => {
+    if (!f || alts[f]) return;
+    const a = ctx.__ALTS[altKey(f)];
+    if (!a) noAlt.add(f);
+    alts[f] = a || plain(b.name);
   });
   return alts;
 }
+const noAlt = new Set(); // photos still without a text: reported at the end
 
 function overviewOpening(b, name) {
   const o = (b.content || {}).overviewBody;
@@ -165,6 +150,86 @@ function overviewOpening(b, name) {
   return d;
 }
 
+function pageFingerprint(html) {
+  const t = (html.match(/<title>[^<]*/) || [""])[0] + (html.match(/<meta name="description" content="[^"]*/) || [""])[0] +
+    (html.includes("<main") ? html.slice(html.indexOf("<main"), html.indexOf("</main>")) : html.slice(html.indexOf("<body")));
+  return require("crypto").createHash("sha1")
+    .update(t.replace(/<script[\s\S]*?<\/script>|<!--[\s\S]*?-->|<[^>]*>/g, " ").replace(/\s+/g, " ")).digest("hex").slice(0, 12);
+}
+
+// --- the boat's own body, written into the HTML ---------------------------------
+// Mirrors fillContent() in js/boat.js. boat.js then fills the same slots again, so
+// the result on screen is identical. Throws if boat.html changes and a slot is lost.
+function bakeBody(html, b, alts) {
+  const c = b.content || {}, ph = b.photos || {};
+  const swap = (re, fn, what) => {
+    if (!re.test(html)) throw new Error(`${b.id}: slot not found in boat.html: ${what}`);
+    html = html.replace(re, fn);
+  };
+  const cut = (cls) => swap(new RegExp(`\\n *(<!-- [^\\n]*-->\\n *)?<section class="wf-sec ${cls}">[\\s\\S]*?</section>`), () => "", cls);
+  const img = (f, size, eager, pos) =>
+    `<img class="wf-photo" src="${size ? webp(f, size) : "assets/img/" + f}" alt="${attr(alts[f] || plain(b.name))}" ` +
+    (eager ? `loading="eager" fetchpriority="high"` : `loading="lazy"`) + ` decoding="async"${pos ? ` style="object-position:${pos}"` : ""}>`;
+  const box = (cls, f, eager, pos) => {
+    if (f) swap(new RegExp(`<div class="wf-box ${cls}"></div>`), () => `<div class="wf-box ${cls} has-photo" style="position:relative">${img(f, "md", eager, pos)}</div>`, cls);
+  };
+  const boxes = (start, end, files, style) => {
+    let i = 0;
+    swap(new RegExp(`${start}[\\s\\S]*?${end}`), (m) => m.replace(/<div class="wf-box"><\/div>/g, (e) => {
+      const f = (files || [])[i++];
+      return f ? `<div class="wf-box has-photo"${style}>${img(f, "sm")}</div>` : e;
+    }), start);
+  };
+  const row = (r) => `<li><span>${r[0]}</span><span>${r[1]}</span></li>`;
+  const bodies = (cls, arr) => swap(new RegExp(`(<div class="${cls}">)(\\s*<p class="wf-body">[\\s\\S]*?</p>)+`),
+    (m, open) => open + (arr || [""]).map((t) => `\n          <p class="wf-body">${t}</p>`).join(""), cls);
+  const lead = (cls, t) => swap(new RegExp(`(<section class="wf-sec ${cls}">[\\s\\S]*?<p class="wf-lead">)[^<]*`), (m, a) => a + (t || ""), cls + " lead");
+
+  // hero
+  swap(/(<div class="wf-field"><span class="wf-label">)[^<]*/, (m, a) => a + (c.eyebrow || ""), "eyebrow");
+  swap(/(<h1 class="wf-name">)[^<]*/, (m, a) => a + b.name, "name");
+  swap(/(<p class="wf-desc">)[^<]*/, (m, a) => a + (c.desc || ""), "desc");
+  swap(/(<span class="wf-year__num">)[^<]*/, (m, a) => a + (b.year || "—"), "year");
+  if (b.noSpecs || b.noHeroSpecs) swap(/\n *<div class="wf-specs">[\s\S]*?<\/ul>\s*<\/div>/, () => "", "hero specs");
+  else swap(/(<ul class="spec-list">)[\s\S]*?(<\/ul>)/, (m, a, z) => a + (c.heroSpecs || []).map((r) => `<li>${r[0]} — ${r[1]}</li>`).join("") + z, "hero specs");
+  box("wf-hero__img", b.img, true, b.heroPos);
+  box("wf-hero__img2", ph.hero2, true, ph.hero2Pos);
+  if (b.noInteriors) {
+    swap(/\n *<div class="wf-thumbs">[\s\S]*?<\/div>\s*<\/div>(?=\s*<\/div>\s*<\/section>)/, () => "", "thumbs");
+    if (!b.dropSections) cut("wf-gallery-sec");
+  } else boxes('<div class="wf-thumbs">', "</section>", ph.thumbs, "");
+
+  if (b.dropSections) { ["wf-overview", "wf-story", "wf-gallery-sec", "wf-specsheet"].forEach(cut); return html; }
+
+  // overview + story
+  lead("wf-overview", c.overviewLead);
+  bodies("wf-overview__text", c.overviewBody);
+  box("wf-overview__img", ph.overview, false, ph.overviewPos);
+  if (!c.booklet) swap(/\n *<a class="btn btn--secondary" href="[^"]*">Скачать буклет<\/a>/, () => "", "booklet button");
+  if (b.noStory) cut("wf-story");
+  else {
+    lead("wf-story", c.storyLead);
+    bodies("wf-story__text", c.storyBody);
+    box("wf-story__img", ph.construction);
+    swap(/(<div class="wf-story__text">[\s\S]*?)\n *<div class="wf-btns">[\s\S]*?<\/div>/, (m, a) => a, "story buttons");
+  }
+  if (!b.noInteriors) boxes('<div class="wf-gallery">', "</section>", ph.gallery, ' style="position:relative"');
+
+  // specs + deck lists
+  if (b.noSpecs) {
+    swap(/Технические характеристики/, () => "Планировки", "spec title");
+    swap(/\n *<div class="wf-specsheet__left">[\s\S]*?<\/ul>\s*<\/div>/, () => "", "spec table");
+  } else swap(/(<ul class="wf-spectable">)[\s\S]*?(<\/ul>)/, (m, a, z) => a + (c.specs || []).map(row).join("") + z, "spec table");
+  const plans = ph.plans || [];
+  const decks = b.noPlans ? [] : (c.decks || []);
+  swap(/<div class="wf-plans">[\s\S]*?(?=\s*<\/div>\s*<\/div>\s*<\/section>)/, () =>
+    `<div class="wf-plans${decks.length ? " wf-plans--" + decks.length : ""}">` + decks.map((d, i) =>
+      `<div class="wf-box wf-plans__img${plans[i] ? " has-photo" : ""}">${plans[i] ? img(plans[i], null) : ""}<ul class="wf-plan__label"><li class="wf-plan__deck">${d.name}</li>` +
+      d.items.map((t) => `<li>${t}</li>`).join("") + "</ul></div>").join("") + "</div>", "plans");
+  return html;
+}
+
+const seoLine = {}; // boat id → its meta description, reused in llms.txt
 for (const b of boats) {
   const c = b.content || {};
   const url = `${SITE}/boats/${b.id}.html`;
@@ -192,6 +257,7 @@ for (const b of boats) {
     const tail = FOR_SALE_TYPE[b.id] ? " В продаже от производителя: верфь «Корабельная Артель», Саратов." : " Верфь «Корабельная Артель», Саратов.";
     desc = opening.length < 120 && (opening + tail).length <= 200 ? opening + tail : opening;
   }
+  seoLine[b.id] = opening || desc;
   const img = `${SITE}/assets/img/${noQuery(b.img)}`;
 
   const head =
@@ -259,7 +325,8 @@ for (const b of boats) {
     product.aggregateRating = { "@type": "AggregateRating", ratingValue: Math.round(avg * 10) / 10, reviewCount: b.reviews.length, bestRating: 5 };
   }
   html = html.replace("</head>", jsonLd(crumbs) + jsonLd(product) + "</head>");
-  html = html.replace("  </main>", similarSection(b) + "  </main>");
+  html = bakeBody(html, b, boatAlts(b));
+  html = html.replace("  </main>", () => similarSection(b) + "  </main>");
 
   html = html.replace(/<!doctype html>\n?/i, "<!doctype html>\n<!-- GENERATED by tools/build-boat-pages.js from boat.html + js/boats-data.js. Do not edit by hand. -->\n");
   write(`boats/${b.id}.html`, html);
@@ -275,6 +342,45 @@ const redirect =
   `${REND}\n`;
 write("boat.html", template.replace(new RegExp(RSTART + "[\\s\\S]*?" + REND + "\\n?"), redirect));
 
+// --- fleet.html: the cards, written by js/fleet.js itself --------------------------
+// Runs the real fleet.js with a stand-in page and keeps the HTML it produces, so the
+// cards have one source. In the browser fleet.js draws them again, same as before.
+{
+  const slot = { innerHTML: "" };
+  const win = { addEventListener() {}, scrollTo() {} };
+  const fake = {
+    window: win, history: {}, location: { hash: "", pathname: "", search: "" }, setTimeout, clearTimeout,
+    document: { getElementById: (id) => (id === "fleetSections" ? slot : null), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, referrer: "" },
+  };
+  vm.createContext(fake);
+  vm.runInContext(read("js/boats-data.js") + "\n" + read("js/img-sizes.js") + "\n" + read("js/fleet.js"), fake);
+  if (!slot.innerHTML.includes("boat-card")) throw new Error("fleet.js produced no cards");
+  const fleet = read("fleet.html");
+  const re = /<div id="fleetSections">[\s\S]*?<\/div>(?=\s*<\/main>)/;
+  if (!re.test(fleet)) throw new Error("fleet.html: #fleetSections not found");
+  write("fleet.html", fleet.replace(re, () => `<div id="fleetSections">${slot.innerHTML.replace(/\n\s*\n/g, "\n")}\n    </div>`));
+}
+
+// --- gallery.html: the photo grid, written by js/gallery.js itself -----------------
+// Same idea as the fleet cards. The inline row style keeps the grid tidy without
+// JavaScript; gallery.js clears it when it lays the photos out.
+{
+  const el = () => ({ innerHTML: "", style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, setAttribute() {}, querySelectorAll: () => [], closest: () => null });
+  const els = {};
+  const fake = {
+    window: { addEventListener() {}, scrollTo() {}, innerHeight: 900, pageYOffset: 0 }, setTimeout, clearTimeout,
+    document: { getElementById: (id) => (els[id] = els[id] || el()), querySelectorAll: () => [], addEventListener() {}, documentElement: { style: {}, scrollTop: 0 }, body: el() },
+  };
+  vm.createContext(fake);
+  vm.runInContext(read("js/img-sizes.js") + "\n" + read("js/photo-alts.js") + "\n" + read("js/gallery.js"), fake);
+  const cells = els.galGrid.innerHTML;
+  if (!cells.includes("gal-cell")) throw new Error("gallery.js produced no photos");
+  const page = read("gallery.html");
+  const re = /<div class="gal-grid" id="galGrid"[^>]*>[\s\S]*?<\/div>/;
+  if (!re.test(page)) throw new Error("gallery.html: #galGrid not found");
+  write("gallery.html", page.replace(re, () => `<div class="gal-grid" id="galGrid" style="grid-auto-rows:auto">${cells.replace(/<button/g, "\n        <button")}\n      </div>`));
+}
+
 // --- sitemap.xml ------------------------------------------------------------
 const SSTART = "  <!-- boats:start -->";
 const SEND = "  <!-- boats:end -->";
@@ -285,6 +391,57 @@ const block =
   `\n${SEND}`;
 if (sitemap.includes(SSTART)) sitemap = sitemap.replace(new RegExp(SSTART + "[\\s\\S]*?" + SEND), block);
 else sitemap = sitemap.replace("</urlset>", block + "\n</urlset>");
+// <lastmod> = the day the page's words last changed (title, description, text). Photo
+// or style tweaks don't count: false "fresh" dates teach search engines to ignore them.
+// tools/page-dates.json remembers each page's text fingerprint and its date.
+{
+  const DATES = "tools/page-dates.json";
+  const dates = fs.existsSync(path.join(ROOT, DATES)) ? JSON.parse(read(DATES)) : {};
+  const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local time
+  const seen = {};
+  sitemap = sitemap.replace(/<url><loc>([^<]*)<\/loc>(?:<lastmod>[^<]*<\/lastmod>)?/g, (m, loc) => {
+    const file = loc.slice(SITE.length + 1) || "index.html";
+    const hash = pageFingerprint(read(file));
+    seen[file] = dates[file] && dates[file].hash === hash ? dates[file] : { hash, date: today };
+    return `<url><loc>${loc}</loc><lastmod>${seen[file].date}</lastmod>`;
+  });
+  write(DATES, JSON.stringify(seen, null, 1) + "\n");
+}
 write("sitemap.xml", sitemap);
 
+// --- llms.txt: a plain-text guide to the site for AI assistants -------------------
+{
+  const line = (b) => `- [${plain(b.name)}${b.year ? `, ${b.year}` : ""}](${SITE}/boats/${b.id}.html): ${seoLine[b.id].replace(/ (В продаже от производителя: в|В)ерфь «Корабельная Артель», Саратов\.$/, "")}`;
+  const sale = boats.filter((b) => b.status === "available");
+  const rest = boats.filter((b) => b.status !== "available");
+  write("llms.txt", `# Корабельная Артель
+
+> Судостроительная верфь на Волге в Саратове. С 1992 года строит алюминиевые и стальные катера, моторные яхты и экспедиционные суда. Первое судно спущено на воду в 1995 году.
+
+- Корпуса только металлические: алюминий у катеров T-Rex и экспедиционных судов, судостроительная сталь у водоизмещающих яхт.
+- Среди клиентов: Русское географическое общество, МЧС Казахстана, Служба спасения Саратовской области.
+- Продажами занимается Kartel Boats (https://kartelboats.ru), это одна компания с верфью.
+- Верфь: г. Саратов, ул. Огородная, 3. Пн–Пт 8:00–17:00, экскурсии по записи.
+- Шоурум: г. Саратов, ул. Большая Затонская. Отдел продаж: г. Москва, Краснопресненская наб., 12, офис 1148.
+- Телефон: +7 927 223-10-97. Почта: info@k-artel.pro
+
+## Страницы
+
+- [Главная](${SITE}/): подход верфи, материалы, оборудование, частые вопросы, адреса
+- [Флот](${SITE}/fleet.html): все суда верфи по линейкам, со статусом
+- [О верфи](${SITE}/about.html): история с 1992 года, партнёрство с Русским географическим обществом
+- [Галерея](${SITE}/gallery.html): фотографии интерьеров и экстерьеров
+- [Контакты](${SITE}/contact.html): телефон, почта, адреса
+
+## Суда в продаже
+
+${sale.map(line).join("\n")}
+
+## Построенные суда
+
+${rest.map(line).join("\n")}
+`);
+}
+
 console.log(`Built ${boats.length} boat pages in boats/, updated sitemap.xml and boat.html redirects.`);
+if (noAlt.size) console.warn("Photos without an alt text (add them to js/photo-alts.js): " + [...noAlt].join(", "));

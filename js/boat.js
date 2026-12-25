@@ -343,7 +343,7 @@
           (cfg.title ? '<span class="spot__title">' + cfg.title + "</span>" : "") +
         "</header>" : "") +
         '<div class="spot__stage">' +
-          '<img class="spot__img" src="' + wimg(cfg.photo, "md") + '" alt="">' +
+          '<img class="spot__img" src="' + wimg(cfg.photo, "md") + '" alt="' + altOf(cfg.photo).replace(/"/g, "&quot;") + '">' +
           markers.map(markerHTML).join("") +
         "</div>" +
         (cfg.hint ? '<p class="spot__hint">' + cfg.hint + "</p>" : "") +

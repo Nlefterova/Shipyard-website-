@@ -162,18 +162,11 @@
   function src(f, size) { return wimg(f, size || "sm") + "?v=" + IMG_V; }
   function dims(f) { var d = (typeof IMG_SIZES !== "undefined") && IMG_SIZES[f]; return d ? ' width="' + d[0] + '" height="' + d[1] + '"' : ""; }
 
-  /* ---- Alt text (Yandex Images + screen readers), built from the data above:
-     room + boat + year, e.g. «Салон — T-Rex 44 Fly, 2025» / «Fiesta, 2012 — экстерьер» */
-  var ROOM_RU = { salon: "Салон", kitchen: "Камбуз", bedroom: "Каюта", captain: "Пост управления",
-                  sauna: "Сауна", outdoor: "Открытая палуба", bathroom: "Санузел" };
+  /* ---- Alt text (Yandex Images + screen readers): one text per photo, from js/photo-alts.js */
   function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
   function altText(f) {
-    var m = meta(f);
-    if (!m) return "Фото судна верфи «Корабельная Артель»";
-    var boat = m.name + ", " + m.year;
-    if (ROOMS[f] && ROOM_RU[ROOMS[f]]) return ROOM_RU[ROOMS[f]] + " — " + boat;
-    if (GALLERY.interior.indexOf(f) > -1) return "Интерьер — " + boat;
-    return boat + " — экстерьер";
+    var m = meta(f), key = String(f).split("?")[0].replace(/\.\w+$/, "");
+    return PHOTO_ALTS[key] || (m ? m.name : "Судно верфи «Корабельная Артель»");
   }
 
   /* ---- Sorting ---- */
@@ -221,6 +214,7 @@
       return '<button class="gal-cell" type="button" data-idx="' + i + '" aria-label="Открыть фото: ' + alt + '">' +
         '<img src="' + src(f) + '"' + dims(f) + ' loading="lazy" decoding="async" alt="' + alt + '"></button>';
     }).join("");
+    grid.style.gridAutoRows = "";   // the baked page uses plain rows until this script runs
     layoutMasonry();
   }
 
