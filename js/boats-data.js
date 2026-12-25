@@ -512,7 +512,7 @@ const BOATS = [
       decks: [
         { name: "вид сбоку", items: [] },
         { name: "главная палуба", items: [] },
-        { name: "нижняя палуба", items: [] }
+        { name: "верхняя палуба", items: [] }
       ]
     } },
   { id: "natali-srt",family: "korabli", name: "Natali SRT", status: "sold", year: "2014", img: "natali.jpg", tags: ["На заказ"],
@@ -727,7 +727,7 @@ const BOATS = [
   { id: "yeti",      family: "korabli", name: "Yeti",       status: "sold", year: "2009", img: "yeti.jpg?v=2", cardImg: "yeti-card.jpg", tags: ["На заказ"], specsWide: true,
     photos: { hero2: "yeti-2.jpg?v=3", overview: "yeti-overview.jpg", construction: "yeti-story.jpg",
       thumbs: ["yeti-i1.jpg","yeti-i2.jpg","yeti-i3.jpg","yeti-i4.jpg","yeti-i5.jpg","yeti-i6.jpg"],
-      captions: ["Кают-компания","Ходовая рубка","Камбуз","Мастер-каюта","Носовая каюта","Гостевая каюта"],
+      captions: ["Кают-компания","Ходовая рубка","Камбуз","Мастер-каюта","Гостевая каюта","Носовая каюта"],
       gallery: ["yeti-i1.jpg","yeti-2.jpg?v=3","yeti-i4.jpg","yeti-i3.jpg","yeti-overview.jpg","yeti-i2.jpg","yeti-i5.jpg","yeti-story.jpg","yeti-i6.jpg","yeti-e1.jpg","yeti-i7.jpg","yeti-i8.jpg","yeti-i9.jpg","yeti-i10.jpg"] },
     content: {
       eyebrow: "Круизное моторное судно",
