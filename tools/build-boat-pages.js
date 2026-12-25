@@ -12,7 +12,8 @@
    RUN (from the repo folder), every time boats-data.js or boat.html changes:
        node tools/build-boat-pages.js
 
-   It rewrites: boats/*.html, the fleet cards inside fleet.html, the photo grid inside gallery.html, the boat list
+   It rewrites: boats/*.html, the fleet cards inside fleet.html, the photo grid inside gallery.html,
+   the FAQ label inside index.html, the three places label inside contact.html, the boat list
    and dates in sitemap.xml, llms.txt, and the redirect list inside boat.html. Never edit boats/*.html by hand. */
 
 const fs = require("fs");
@@ -359,6 +360,56 @@ write("boat.html", template.replace(new RegExp(RSTART + "[\\s\\S]*?" + REND + "\
   const re = /<div id="fleetSections">[\s\S]*?<\/div>(?=\s*<\/main>)/;
   if (!re.test(fleet)) throw new Error("fleet.html: #fleetSections not found");
   write("fleet.html", fleet.replace(re, () => `<div id="fleetSections">${slot.innerHTML.replace(/\n\s*\n/g, "\n")}\n    </div>`));
+}
+
+// --- index.html: FAQPage label (schema.org) --------------------------------------
+// Copied from the visible questions and answers, so the label always matches the page.
+{
+  const home = read("index.html");
+  const unesc = (t) => plain(t).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  const items = [...home.matchAll(/<button class="faq__q">([\s\S]*?)<\/button>\s*<div class="faq__a">([\s\S]*?)<\/div>/g)];
+  if (!items.length || items.length !== (home.match(/class="faq__item/g) || []).length) throw new Error("index.html: could not read every FAQ item");
+  const label = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: items.map((m) => ({
+    "@type": "Question", name: unesc(m[1]), acceptedAnswer: { "@type": "Answer", text: unesc(m[2]) } })) };
+  const re = /<!-- faq-label:start -->[\s\S]*?<!-- faq-label:end -->/;
+  if (!re.test(home)) throw new Error("index.html: faq-label block not found");
+  write("index.html", home.replace(re, () => `<!-- faq-label:start -->\n<script type="application/ld+json">\n${JSON.stringify(label, null, 2).replace(/</g, "\\u003c")}\n</script>\n<!-- faq-label:end -->`));
+}
+
+// --- contact.html: LocalBusiness labels for the three places --------------------------
+// Address, hours, phone, email and map link come from the data the page itself shows
+// (the tabs script in contact.html). Only the names and map pins live here.
+{
+  const page = read("contact.html");
+  const m = page.match(/var data = (\{[\s\S]*?\n      \});/);
+  if (!m) throw new Error("contact.html: places data not found");
+  const data = vm.runInNewContext("(" + m[1] + ")");
+  const PLACES = { // pins: [latitude, longitude], from the Yandex Maps cards the page links to
+    verf: { name: "Верфь «Корабельная Артель»", geo: [51.514426, 45.97511] },
+    showroom: { name: "Шоурум «Корабельная Артель»", geo: [51.544302, 46.082551] },
+    ofis: { name: "Отдел продаж Kartel Boats", geo: [55.754203, 37.556388] },
+  };
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  const pad = (t) => t.padStart(5, "0");
+  const graph = Object.keys(PLACES).map((k) => {
+    const d = data[k];
+    const addr = d.lines[0].match(/^г\. ([^,]+), (.+)$/);
+    const h = d.lines[1].match(/^Пн – Пт (\d+:\d\d) – (\d+:\d\d)$/);
+    if (!addr || !h) throw new Error("contact.html: can't read the address or hours of " + k);
+    return {
+      "@type": "LocalBusiness", "@id": `${SITE}/contact.html#${k}`, name: PLACES[k].name, url: `${SITE}/contact.html`,
+      image: `${SITE}/assets/img/hero-contact.jpg`, telephone: d.phone, email: d.email,
+      address: { "@type": "PostalAddress", streetAddress: addr[2], addressLocality: addr[1], addressCountry: "RU" },
+      geo: { "@type": "GeoCoordinates", latitude: PLACES[k].geo[0], longitude: PLACES[k].geo[1] },
+      hasMap: d.yandex,
+      openingHoursSpecification: { "@type": "OpeningHoursSpecification", dayOfWeek: DAYS, opens: pad(h[1]), closes: pad(h[2]) },
+      parentOrganization: { "@id": `${SITE}/#organization` },
+    };
+  });
+  const re = /<!-- places-label:start -->[\s\S]*?<!-- places-label:end -->/;
+  if (!re.test(page)) throw new Error("contact.html: places-label block not found");
+  const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2).replace(/</g, "\\u003c");
+  write("contact.html", page.replace(re, () => `<!-- places-label:start -->\n<script type="application/ld+json">\n${json}\n</script>\n<!-- places-label:end -->`));
 }
 
 // --- gallery.html: the photo grid, written by js/gallery.js itself -----------------
